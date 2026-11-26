@@ -54,7 +54,7 @@ class Select implements SelectInterface
         }
 
         $data = $driver->prepare($sql);
-        $data->execute($placeholders);
+        $data->execute(Utilities::get_pdo_params($placeholders));
         return $data->fetchAll(\PDO::FETCH_ASSOC);
     }
 

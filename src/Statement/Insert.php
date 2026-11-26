@@ -46,7 +46,7 @@ class Insert
 
 		try {
 			$data = $driver->prepare($sql);
-			return $data->execute($this->params);
+			return $data->execute(Utilities::get_pdo_params($this->params));
         } catch (\Exception $exception) {
             Utilities::throughException($exception);
         }

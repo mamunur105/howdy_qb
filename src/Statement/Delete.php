@@ -53,7 +53,7 @@ class Delete implements DeleteInterface
 
         $data = $driver->prepare($sql);
 		try {
-			return $data->execute($this->params);
+			return $data->execute(Utilities::get_pdo_params($this->params));
         } catch (\PDOException $exception) {
             Utilities::throughException($exception);
         }

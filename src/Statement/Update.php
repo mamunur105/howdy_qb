@@ -41,7 +41,7 @@ class Update implements UpdateInterface
 
         $data = $driver->prepare($sql);
 		try {
-			return $data->execute($this->params);
+			return $data->execute(Utilities::get_pdo_params($this->params));
         } catch (\Exception $exception) {
             Utilities::throughException($exception);
         }
