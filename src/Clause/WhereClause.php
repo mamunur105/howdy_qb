@@ -9,17 +9,17 @@ trait WhereClause
 {
 	public function where($column, ?string $operator = null, $value = null): self
     {
-        if (is_callable($column)) {
-            call_user_func($column, $this);
+        if ($column instanceof \Closure) {
+            $column($this);
             return $this;
         }
 
 		$column = IdentifierValidator::validateColumnName($column);
 		$operator = IdentifierValidator::validateOperator($operator);
 
-		if (is_callable($value)) {
+		if ($value instanceof \Closure) {
 			$subQueryInstence = new SubQuery($this->db);
-			call_user_func($value, $subQueryInstence);
+			$value($subQueryInstence);
 			$subQuerySql = $subQueryInstence->getSql();
 
 			$this->sql['where'] = 'WHERE ' . $column . ' ' . $operator . " (" . $subQuerySql['query'] . ")";
@@ -31,8 +31,7 @@ trait WhereClause
 			return $this;
 		}
 
-        $this->sql['where'] = 'WHERE ' . $column . ' ' . $operator . ' ' . Utilities::get_placeholder($this->db, $value);
-        $this->params[] = $value;
+        $this->sql['where'] = 'WHERE ' . $column . ' ' . $operator . ' ' . Utilities::bind_placeholder($this->db, $value, $this->params);
         return $this;
     }
 
@@ -41,8 +40,7 @@ trait WhereClause
 		$column = IdentifierValidator::validateColumnName($column);
 		$operator = IdentifierValidator::validateOperator($operator);
 
-        $this->sql['andWhere'][] = 'AND ' . $column . ' ' . $operator . ' ' . Utilities::get_placeholder($this->db, $value);
-        $this->params[] = $value;
+        $this->sql['andWhere'][] = 'AND ' . $column . ' ' . $operator . ' ' . Utilities::bind_placeholder($this->db, $value, $this->params);
         return $this;
     }
 
@@ -51,8 +49,7 @@ trait WhereClause
 		$column = IdentifierValidator::validateColumnName($column);
 		$operator = IdentifierValidator::validateOperator($operator);
 
-        $this->sql['orWhere'][] = 'OR ' . $column . ' ' . $operator . ' ' . Utilities::get_placeholder($this->db, $value);
-        $this->params[] = $value;
+        $this->sql['orWhere'][] = 'OR ' . $column . ' ' . $operator . ' ' . Utilities::bind_placeholder($this->db, $value, $this->params);
         return $this;
     }
 
@@ -61,8 +58,7 @@ trait WhereClause
 		$column = IdentifierValidator::validateColumnName($column);
 		$operator = IdentifierValidator::validateOperator($operator);
 
-        $this->sql['whereNot'][] = 'WHERE NOT ' . $column . ' ' . $operator . ' ' . Utilities::get_placeholder($this->db, $value);
-        $this->params[] = $value;
+        $this->sql['whereNot'][] = 'WHERE NOT ' . $column . ' ' . $operator . ' ' . Utilities::bind_placeholder($this->db, $value, $this->params);
         return $this;
     }
 
@@ -71,8 +67,7 @@ trait WhereClause
 		$column = IdentifierValidator::validateColumnName($column);
 		$operator = IdentifierValidator::validateOperator($operator);
 
-        $this->sql['andNot'][] = 'AND NOT ' . $column . ' ' . $operator . ' ' . Utilities::get_placeholder($this->db, $value);
-        $this->params[] = $value;
+        $this->sql['andNot'][] = 'AND NOT ' . $column . ' ' . $operator . ' ' . Utilities::bind_placeholder($this->db, $value, $this->params);
         return $this;
     }
 
@@ -80,12 +75,12 @@ trait WhereClause
 	{
 		$column = IdentifierValidator::validateColumnName($column);
 
-		if (is_callable($value)) {
+		if (count($value) === 1 && $value[0] instanceof \Closure) {
 			$subQueryInstence = new SubQuery($this->db);
-			call_user_func($value, $subQueryInstence);
+			$value[0]($subQueryInstence);
 			$subQuerySql = $subQueryInstence->getSql();
 
-			$this->sql['andIn'] = "AND " . $column . " IN (" . $subQuerySql['query'] . ")";
+			$this->sql['andIn'][] = "AND " . $column . " IN (" . $subQuerySql['query'] . ")";
 
 			foreach ($subQuerySql['params'] as $param) {
 				$this->params[] = $param;
@@ -95,8 +90,7 @@ trait WhereClause
 		}
 
 		$list = implode(', ', array_map(function($item) {
-			$this->params[] = $item;
-			return Utilities::get_placeholder($this->db, $item);
+			return Utilities::bind_placeholder($this->db, $item, $this->params);
 		}, $value));
 
         $this->sql['andIn'][] = 'AND ' . $column . " IN ($list)";
@@ -108,9 +102,9 @@ trait WhereClause
     {
 		$column = IdentifierValidator::validateColumnName($column);
 
-		if (count($value) === 1 && is_callable($value[0])) {
+		if (count($value) === 1 && $value[0] instanceof \Closure) {
 			$subQueryInstence = new SubQuery($this->db);
-			call_user_func($value[0], $subQueryInstence);
+			$value[0]($subQueryInstence);
 			$subQuerySql = $subQueryInstence->getSql();
 
 			$this->sql['whereIn'][] = 'WHERE ' . $column . " IN (" . $subQuerySql['query'] . ")";
@@ -123,8 +117,7 @@ trait WhereClause
 		}
 
 		$list = implode(', ', array_map(function($item) {
-			$this->params[] = $item;
-			return Utilities::get_placeholder($this->db, $item);
+			return Utilities::bind_placeholder($this->db, $item, $this->params);
 		}, $value));
 
         $this->sql['whereIn'][] = 'WHERE ' . $column . " IN (" . $list . ")";

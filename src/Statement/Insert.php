@@ -38,6 +38,9 @@ class Insert
     {
         $driver = $this->db;
         if (class_exists('wpdb') && $driver instanceof \wpdb) {
+			if (empty($this->params)) {
+                return $driver->query($sql);
+            }
             return $driver->query($driver->prepare($sql, $this->params));
         }
 
@@ -85,13 +88,31 @@ class Insert
 
         if (count($this->data) > 1) {
             foreach ($this->data as $row) {
-                $placeholders[] = '(' . implode(',', array_fill(0, count($row), Utilities::get_placeholder($this->db, $row))) . ')';
+                $placeholders[] = '(' . implode(',', $this->getRowPlaceholders($row)) . ')';
             }
         } else {
-            $placeholders[] = '(' . implode(',', array_fill(0, count($this->data[0]), Utilities::get_placeholder($this->db, $this->data))) . ')';
+            $placeholders[] = '(' . implode(',', $this->getRowPlaceholders($this->data[0])) . ')';
         }
         return 'VALUES ' . implode(',', $placeholders);
     }
+
+	/**
+	 * Placeholders for one row of values.
+	 *
+	 * NULL and boolean values get their driver-specific placeholder (literal
+	 * NULL / %d for wpdb); every other value keeps the existing row placeholder.
+	 *
+	 * @param array $row Column => value pairs.
+	 * @return array
+	 */
+	private function getRowPlaceholders(array $row): array
+	{
+		$rowPlaceholder = Utilities::get_placeholder($this->db, $row);
+
+		return array_map(function ($value) use ($rowPlaceholder) {
+			return (null === $value || is_bool($value)) ? Utilities::get_placeholder($this->db, $value) : $rowPlaceholder;
+		}, array_values($row));
+	}
 
     private function getParams()
     {
@@ -100,7 +121,7 @@ class Insert
         $params = [];
         foreach ($this->data as $value) {
             foreach ($value as $val) {
-                $params[] = $val;
+                Utilities::bind_placeholder($this->db, $val, $params);
             }
         }
         return $params;

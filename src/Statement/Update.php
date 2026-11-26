@@ -7,6 +7,7 @@ use CodesVault\Howdyqb\Clause\WhereClause;
 use CodesVault\Howdyqb\QueryFactory;
 use CodesVault\Howdyqb\SqlGenerator;
 use CodesVault\Howdyqb\Utilities;
+use CodesVault\Howdyqb\Validation\IdentifierValidator;
 
 class Update implements UpdateInterface
 {
@@ -24,7 +25,7 @@ class Update implements UpdateInterface
 		$this->db = $db;
 
         $this->data = $data;
-        $this->table_name = $this->get_table_prefix()->prefix . $table_name;
+        $this->table_name = IdentifierValidator::validateTableName($this->get_table_prefix()->prefix . $table_name);
         $this->sql['set_columns'] = $this->set_columns();
     }
 
@@ -32,6 +33,9 @@ class Update implements UpdateInterface
     {
         $driver = $this->db;
         if (class_exists('wpdb') && $driver instanceof \wpdb) {
+			if (empty($this->params)) {
+                return $driver->query($sql);
+            }
             return $driver->query($driver->prepare($sql, $this->params));
         }
 
@@ -87,8 +91,7 @@ class Update implements UpdateInterface
 
         $columns = [];
         foreach ($this->data as $column => $value) {
-            $columns[] = $column . '=' .  Utilities::get_placeholder($this->db, $value);
-            $this->params[] = $value;
+            $columns[] = IdentifierValidator::validateColumnName((string) $column) . '=' .  Utilities::bind_placeholder($this->db, $value, $this->params);
         }
         return 'SET ' . implode(', ', $columns);
     }

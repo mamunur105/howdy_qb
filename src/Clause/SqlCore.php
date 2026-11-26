@@ -15,9 +15,9 @@ trait SqlCore
 
 		$this->sql['columns'] = '';
 		foreach ($columns as $column) {
-			if (is_callable($column)) {
+			if ($column instanceof \Closure) {
 				$subQueryInstence = new SubQuery($this->db);
-				call_user_func($column, $subQueryInstence);
+				$column($subQueryInstence);
 
 				$alias = $subQueryInstence->columnAlias();
 				$subQuerySql = $subQueryInstence->getSql();
@@ -78,19 +78,18 @@ trait SqlCore
 		if (is_array($column)) {
 			foreach ($column as $col => $shortType) {
 				$this->sql['orderBy'] = $this->sql['orderBy'] ?? '';
-				$this->sql['orderBy'] .= IdentifierValidator::validateColumnName($col) . ' ' . $shortType . ', ';
+				$this->sql['orderBy'] .= rtrim(IdentifierValidator::validateColumnName($col) . ' ' . IdentifierValidator::validateSortDirection($shortType)) . ', ';
 			}
 			$this->sql['orderBy'] = 'ORDER BY ' . rtrim($this->sql['orderBy'], ', ');
 			return $this;
 		}
 
-        $this->sql['orderBy'] = 'ORDER BY ' . IdentifierValidator::validateColumnName($column) . ' ' . $sort_type;
+        $this->sql['orderBy'] = rtrim('ORDER BY ' . IdentifierValidator::validateColumnName($column) . ' ' . IdentifierValidator::validateSortDirection($sort_type));
         return $this;
     }
 
     public function groupBy($column): self
     {
-        $col = is_array( $column ) ? implode( ', ', $column ) : $column;
 		if (is_array($column)) {
 			foreach ($column as $col) {
 				$this->sql['groupBy'] = $this->sql['groupBy'] ?? '';
@@ -100,7 +99,7 @@ trait SqlCore
 			return $this;
 		}
 
-        $this->sql['groupBy'] = 'GROUP BY ' . $col;
+        $this->sql['groupBy'] = 'GROUP BY ' . IdentifierValidator::validateColumnName($column);
         return $this;
     }
 

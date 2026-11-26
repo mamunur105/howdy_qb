@@ -6,6 +6,7 @@ use CodesVault\Howdyqb\Api\DeleteInterface;
 use CodesVault\Howdyqb\Clause\WhereClause;
 use CodesVault\Howdyqb\SqlGenerator;
 use CodesVault\Howdyqb\Utilities;
+use CodesVault\Howdyqb\Validation\IdentifierValidator;
 
 class Delete implements DeleteInterface
 {
@@ -20,7 +21,7 @@ class Delete implements DeleteInterface
     public function __construct($db, string $table_name)
     {
         $this->db = $db;
-        $this->table_name = Utilities::get_db_configs()->prefix . $table_name;
+        $this->table_name = IdentifierValidator::validateTableName(Utilities::get_db_configs()->prefix . $table_name);
     }
 
     protected function start()

@@ -117,7 +117,7 @@ class IdentifierValidator
             '/\bINSERT\b/i',          // INSERT keyword
             '/\bUPDATE\b/i',          // UPDATE keyword
             '/\bEXEC\b/i',            // EXEC keyword
-            '/0x[0-9a-fA-F]+/',       // Hex values
+            '/^0x[0-9a-fA-F]+$/',     // Hex values
         ];
 
         foreach ($dangerousPatterns as $pattern) {
@@ -153,6 +153,29 @@ class IdentifierValidator
 		}
 
 		return self::validateTableName($tableName);
+	}
+
+	/**
+	 * Validate an ORDER BY sort direction.
+	 *
+	 * An empty or null direction means "no explicit direction" (MySQL default),
+	 * matching the historical orderBy() behavior.
+	 *
+	 * @param string|null $direction Sort direction (ASC or DESC, case-insensitive).
+	 * @return string Normalized uppercase direction, or empty string when none given.
+	 * @throws InvalidArgumentException When the direction is not ASC, DESC or empty.
+	 */
+	public static function validateSortDirection(?string $direction): string
+	{
+		$direction = strtoupper(trim((string) $direction));
+
+		if ('' !== $direction && 'ASC' !== $direction && 'DESC' !== $direction) {
+			throw new InvalidArgumentException(
+				sprintf('Invalid sort direction: "%s". Use "ASC" or "DESC".', $direction)
+			);
+		}
+
+		return $direction;
 	}
 
     public static function validateOperator(string $operator): string

@@ -127,6 +127,15 @@ DB::select()
     ->max('age', 'oldest')
     ->from('users')
     ->groupBy('country')
+	// ->groupBy(['country', 'city'])
+    ->get();
+
+// groupBy() and orderBy() accept column names only. For trusted SQL
+// expressions (e.g. YEAR(created_at), WITH ROLLUP) use raw() — never pass user input to raw().
+DB::select('status')
+    ->count('ID', 'total')
+    ->from('posts')
+    ->raw('GROUP BY status WITH ROLLUP')
     ->get();
 ```
 
@@ -145,6 +154,8 @@ DB::select('*')
 	->andWhere('name', '<>', 'Keramot')
 	->get();
 ```
+
+Sub queries (`where()`, `whereIn()`, `andIn()`, `columns()`) only accept a `Closure`. Strings, arrays and invokable objects are never executed as callbacks; wrap other callables with `Closure::fromCallable()`.
 
 <br>
 
