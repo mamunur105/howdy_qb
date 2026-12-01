@@ -131,23 +131,6 @@ class Utilities
 		return $placeholder;
 	}
 
-	/**
-	 * Prepare bound parameters for PDOStatement::execute().
-	 *
-	 * execute() binds every value as a string, which turns false into ''
-	 * (rejected by MySQL strict mode for integer columns). Booleans are cast
-	 * to 1/0; every other value, including NULL, is passed through unchanged.
-	 *
-	 * @param array $params Bound parameters in placeholder order.
-	 * @return array
-	 */
-	public static function get_pdo_params(array $params)
-	{
-		return array_map(function ($value) {
-			return is_bool($value) ? (int) $value : $value;
-		}, $params);
-	}
-
 	public static function get_db_configs()
 	{
         if (empty(QueryFactory::getConfig())) {

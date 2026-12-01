@@ -4,6 +4,7 @@ namespace CodesVault\Howdyqb\Statement;
 
 use CodesVault\Howdyqb\Clause\SqlCore;
 use CodesVault\Howdyqb\Clause\WhereClause;
+use CodesVault\Howdyqb\PdoBooleanBinder;
 use CodesVault\Howdyqb\SqlGenerator;
 use CodesVault\Howdyqb\Utilities;
 use CodesVault\Howdyqb\Validation\IdentifierValidator;
@@ -46,7 +47,7 @@ class Insert
 
 		try {
 			$data = $driver->prepare($sql);
-			return $data->execute(Utilities::get_pdo_params($this->params));
+			return PdoBooleanBinder::execute($driver, $data, $this->params, Utilities::get_db_configs()->prefix . $this->table_name, $this->getParamColumns());
         } catch (\Exception $exception) {
             Utilities::throughException($exception);
         }
@@ -126,6 +127,27 @@ class Insert
         }
         return $params;
     }
+
+	/**
+	 * Target column of each VALUES parameter, in parameter order.
+	 *
+	 * Row values map by position to the column list taken from the first row.
+	 *
+	 * @return array
+	 */
+	private function getParamColumns(): array
+	{
+		if (empty($this->data) || ! is_array($this->data[0])) return [];
+
+		$columns = array_keys($this->data[0]);
+		$paramColumns = [];
+		foreach ($this->data as $row) {
+			foreach (array_keys(array_values($row)) as $position) {
+				$paramColumns[] = $columns[$position] ?? null;
+			}
+		}
+		return $paramColumns;
+	}
 
 	public function ignoreDuplicates(): self
 	{

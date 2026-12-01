@@ -3,6 +3,7 @@
 namespace CodesVault\Howdyqb\Statement;
 
 use CodesVault\Howdyqb\Api\CreateInterface;
+use CodesVault\Howdyqb\PdoBooleanBinder;
 use CodesVault\Howdyqb\SqlGenerator;
 use CodesVault\Howdyqb\Utilities;
 
@@ -240,6 +241,7 @@ class Create implements CreateInterface
         }
 
 		try {
+			PdoBooleanBinder::flush();
 			return $driver->exec($sql);
         } catch (\PDOException $exception) {
             Utilities::throughException($exception);

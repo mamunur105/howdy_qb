@@ -3,6 +3,7 @@
 namespace CodesVault\Howdyqb\Statement;
 
 use CodesVault\Howdyqb\Api\AlterInterface;
+use CodesVault\Howdyqb\PdoBooleanBinder;
 use CodesVault\Howdyqb\QueryFactory;
 use CodesVault\Howdyqb\SqlGenerator;
 use CodesVault\Howdyqb\Utilities;
@@ -278,6 +279,7 @@ class Alter implements AlterInterface
         }
 
 		try {
+			PdoBooleanBinder::flush();
 			return $driver->exec($sql);
         } catch (\PDOException $exception) {
             Utilities::throughException($exception);

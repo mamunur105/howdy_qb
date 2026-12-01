@@ -3,8 +3,8 @@
  * Regression tests for PDO boolean parameter binding.
  *
  * PDOStatement::execute() binds every value as a string, so false became ''
- * and MySQL strict mode rejected it (error 1366). Booleans must be stored and
- * compared as 1/0 while NULL and all other values keep their behavior.
+ * and MySQL strict mode rejected it (error 1366). Booleans must be stored as
+ * 1/0 in numeric columns while NULL and all other values keep their behavior.
  *
  * @package CodesVault\Howdyqb\Tests
  */

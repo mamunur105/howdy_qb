@@ -4,6 +4,7 @@ namespace CodesVault\Howdyqb\Statement;
 
 use CodesVault\Howdyqb\Api\UpdateInterface;
 use CodesVault\Howdyqb\Clause\WhereClause;
+use CodesVault\Howdyqb\PdoBooleanBinder;
 use CodesVault\Howdyqb\QueryFactory;
 use CodesVault\Howdyqb\SqlGenerator;
 use CodesVault\Howdyqb\Utilities;
@@ -41,7 +42,8 @@ class Update implements UpdateInterface
 
         $data = $driver->prepare($sql);
 		try {
-			return $data->execute(Utilities::get_pdo_params($this->params));
+			// SET parameters come first, one per data column; WHERE parameters follow.
+			return PdoBooleanBinder::execute($driver, $data, $this->params, trim($this->table_name, '`'), array_map('strval', array_keys($this->data)));
         } catch (\Exception $exception) {
             Utilities::throughException($exception);
         }

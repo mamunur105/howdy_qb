@@ -4,6 +4,7 @@ namespace CodesVault\Howdyqb\Statement;
 
 use CodesVault\Howdyqb\Api\DeleteInterface;
 use CodesVault\Howdyqb\Clause\WhereClause;
+use CodesVault\Howdyqb\PdoBooleanBinder;
 use CodesVault\Howdyqb\SqlGenerator;
 use CodesVault\Howdyqb\Utilities;
 use CodesVault\Howdyqb\Validation\IdentifierValidator;
@@ -51,9 +52,13 @@ class Delete implements DeleteInterface
             return $driver->query($driver->prepare($sql, $this->params));
         }
 
+        if (isset($this->sql['drop'])) {
+			PdoBooleanBinder::forget(trim($this->table_name, '`'));
+		}
+
         $data = $driver->prepare($sql);
 		try {
-			return $data->execute(Utilities::get_pdo_params($this->params));
+			return $data->execute($this->params);
         } catch (\PDOException $exception) {
             Utilities::throughException($exception);
         }

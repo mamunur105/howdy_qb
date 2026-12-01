@@ -3,6 +3,7 @@
 namespace CodesVault\Howdyqb\Statement;
 
 use CodesVault\Howdyqb\Api\TableInterface;
+use CodesVault\Howdyqb\PdoBooleanBinder;
 use CodesVault\Howdyqb\QueryFactory;
 use CodesVault\Howdyqb\Utilities;
 use CodesVault\Howdyqb\Validation\IdentifierValidator;
@@ -78,6 +79,7 @@ class Table implements TableInterface
 
 		$data = $driver->prepare($sql);
 		try {
+			PdoBooleanBinder::flush();
 			return $data->execute($this->params);
 		} catch (\Exception $exception) {
 			Utilities::throughException($exception);
