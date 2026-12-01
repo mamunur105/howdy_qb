@@ -1,11 +1,11 @@
 # Changelog
 
 
-## [Unreleased]
+## [2.3.0] - 2026-12-01
 
 ### Security
 - Subqueries in `where()`, `whereIn()`, `andIn()` and `columns()` only run `Closure` values. Strings, arrays and invokable objects are no longer executed as callbacks (wrap other callables with `Closure::fromCallable()`)
-- `orderBy()` sort directions, `groupBy()` columns, and `update()`/`delete()` table and column names are validated before they reach SQL
+- `orderBy()` sort directions, `groupBy()` columns, and `update()`/`delete()` table and column names are validated before they reach SQL; invalid values throw `InvalidArgumentException`
 - Exception details are escaped and shown in the browser only when `WP_DEBUG` is enabled (honouring `WP_DEBUG_DISPLAY`), logged with `WP_DEBUG_LOG`, and traces no longer include call arguments. CLI behavior is unchanged
 
 ### Changed
@@ -15,9 +15,15 @@
 - `wpdb` driver: booleans are bound as strings (`false` => `''`, `true` => `'1'`), the same as 2.2.3 inserts. Booleans in `update()` values and `WHERE` conditions, which previously produced a query that failed, now run: text columns compare as strings, so `where('note', '=', false)` matches only empty strings, and numeric columns compare as `0`/`1`
 
 ### Fixed
-- `pdo` driver: `false` written to numeric and `BIT` columns is stored as `0` under MySQL strict mode instead of being rejected. Text columns still store `''`, and `WHERE` comparisons with booleans are unchanged
+- `pdo` driver: `false` written to numeric and `BIT` columns is stored as `0` under MySQL strict mode instead of being rejected. Text columns still store `''`, and `WHERE` comparisons with booleans are unchanged. Column types are cached per connection; schema changes made with raw SQL outside the library are picked up after the next library `create`, `alter`, `drop` or `truncate`
+- Condition values that matched a PHP function name (for example `'date'` or `'current'`) were run as subquery callbacks instead of being bound; they are now bound as plain values
 - `andIn()` with a closure subquery
 - Identifiers containing hex-like segments, such as `thumb_10x10`, are no longer rejected
+
+### Internal
+- Added `PdoBooleanBinder` for PDO `INSERT`/`UPDATE` values, `Utilities::bind_placeholder()` and `IdentifierValidator::validateSortDirection()`
+- Dev dependency `wp-coding-standards/wpcs` `^2.3` → `^3.4.1`; `dealerdirect/phpcodesniffer-composer-installer` disallowed in `allow-plugins`
+- Added security, exception-disclosure, wpdb NULL/boolean and PDO boolean regression tests
 
 ## [2.2.3] - 2026-08-16
 
