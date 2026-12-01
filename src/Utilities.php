@@ -102,7 +102,9 @@ class Utilities
         if ($db instanceof \wpdb) {
 			// wpdb::prepare() cannot bind NULL (it becomes ''), so emit the SQL literal instead.
 			if (null === $value) return 'NULL';
-			if (is_bool($value)) return '%d';
+			// %s keeps the 2.2.3 binding (false => '', true => '1'): text columns store '',
+			// and text comparisons stay string comparisons instead of matching as 0.
+			if (is_bool($value)) return '%s';
 			if (is_array($value)) return '%s';
             if (is_string($value)) return '%s';
             if (is_integer($value)) return '%d';

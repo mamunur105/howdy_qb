@@ -3,8 +3,9 @@
  * Regression tests for NULL and boolean placeholder handling (wpdb and PDO).
  *
  * wpdb::prepare() cannot bind NULL and does not replace "?", so the wpdb
- * driver must render NULL as a literal and booleans as %d while keeping the
- * remaining parameters aligned. Requires a real wpdb connection to MySQL.
+ * driver must render NULL as a literal and booleans as %s (the 2.2.3 binding:
+ * false => '', true => '1') while keeping the remaining parameters aligned.
+ * Requires a real wpdb connection to MySQL.
  *
  * @package CodesVault\Howdyqb\Tests
  */
@@ -161,7 +162,7 @@ test('wpdb update stores multiple NULL values', function () {
 test('wpdb update stores multiple boolean values', function () {
 	$db = $this->getQueryBuilderWithDriver('wpdb');
 	$sql = $db->update(NullBooleanPlaceholderFixture::TABLE, ['flag' => false, 'flag2' => true])->where('id', '=', 2)->getSql();
-	expect($sql['query'])->toBe('UPDATE `wp_qb_null_bool` SET `flag`=%d, `flag2`=%d WHERE `id` = %d');
+	expect($sql['query'])->toBe('UPDATE `wp_qb_null_bool` SET `flag`=%s, `flag2`=%s WHERE `id` = %d');
 
 	$db->update(NullBooleanPlaceholderFixture::TABLE, ['flag' => false, 'flag2' => true])->where('id', '=', 2)->execute();
 	$rows = NullBooleanPlaceholderFixture::rows();
@@ -251,7 +252,7 @@ test('wpdb select keeps parameter order with mixed NULL and regular conditions',
 	};
 
 	expect($query()->getSql())->toBe([
-		'query'  => 'SELECT `id` FROM `wp_qb_null_bool` WHERE `flag` = %d AND `note` IS NOT NULL AND `score` > %d AND `label` = %s',
+		'query'  => 'SELECT `id` FROM `wp_qb_null_bool` WHERE `flag` = %s AND `note` IS NOT NULL AND `score` > %d AND `label` = %s',
 		'params' => [true, 5, 'two'],
 	]);
 	expect(NullBooleanPlaceholderFixture::ids($query()->get()))->toBe([2]);
@@ -280,7 +281,7 @@ test('wpdb insert stores NULL and booleans without shifting values', function ()
 		['label' => 'four', 'note' => null, 'flag' => false, 'flag2' => true, 'score' => 7],
 	]);
 	expect($insert->getSql())->toBe([
-		'query'  => 'INSERT INTO `wp_qb_null_bool` (`label`, `note`, `flag`, `flag2`, `score`) VALUES (%s,NULL,%d,%d,%s)',
+		'query'  => 'INSERT INTO `wp_qb_null_bool` (`label`, `note`, `flag`, `flag2`, `score`) VALUES (%s,NULL,%s,%s,%s)',
 		'params' => ['four', false, true, 7],
 	]);
 	$insert->execute();
@@ -299,6 +300,33 @@ test('wpdb multi-row insert keeps NULLs in different positions aligned', functio
 	expect($rows[4])->toBe(['id' => '4', 'label' => 'five', 'note' => null, 'flag' => '1', 'flag2' => null, 'score' => '50']);
 	expect($rows[5])->toBe(['id' => '5', 'label' => 'six', 'note' => 'n6', 'flag' => null, 'flag2' => '0', 'score' => null]);
 	expect(array_slice($rows, 0, 3, true))->toBe($this->before);
+});
+
+// ==================== Text columns keep the 2.2.3 boolean binding (wpdb) ====================
+
+test('wpdb insert stores false in a text column as an empty string', function () {
+	$db = $this->getQueryBuilderWithDriver('wpdb');
+	$db->insert(NullBooleanPlaceholderFixture::TABLE, [['label' => false, 'note' => false, 'flag' => false]])->execute();
+	$db->insert(NullBooleanPlaceholderFixture::TABLE, [['label' => true, 'note' => true, 'flag' => true]])->execute();
+	$rows = NullBooleanPlaceholderFixture::rows();
+
+	expect($rows[4])->toBe(['id' => '4', 'label' => '', 'note' => '', 'flag' => '0', 'flag2' => null, 'score' => null]);
+	expect($rows[5])->toBe(['id' => '5', 'label' => '1', 'note' => '1', 'flag' => '1', 'flag2' => null, 'score' => null]);
+});
+
+test('wpdb false in a text condition matches only empty strings', function () {
+	$db = $this->getQueryBuilderWithDriver('wpdb');
+	$db->insert(NullBooleanPlaceholderFixture::TABLE, [
+		['label' => 'empty', 'note' => ''],
+		['label' => 'zero', 'note' => '0'],
+		['label' => 'abc', 'note' => 'abc'],
+		['label' => 'zero-abc', 'note' => '0abc'],
+	])->execute();
+
+	expect(NullBooleanPlaceholderFixture::ids($db->select('id')->from(NullBooleanPlaceholderFixture::TABLE)->where('note', '=', false)->get()))->toBe([4]);
+
+	$db->delete(NullBooleanPlaceholderFixture::TABLE)->where('note', '=', false)->execute();
+	expect(array_keys(NullBooleanPlaceholderFixture::rows()))->toBe([1, 2, 3, 5, 6, 7]);
 });
 
 // ==================== PDO behavior is unchanged ====================

@@ -101,7 +101,7 @@ class Insert
 	 * Placeholders for one row of values.
 	 *
 	 * NULL and boolean values get their driver-specific placeholder (literal
-	 * NULL / %d for wpdb); every other value keeps the existing row placeholder.
+	 * NULL / %s for wpdb); every other value keeps the existing row placeholder.
 	 *
 	 * @param array $row Column => value pairs.
 	 * @return array
