@@ -17,6 +17,7 @@
 ### Fixed
 - `pdo` driver: `false` written to numeric and `BIT` columns is stored as `0` under MySQL strict mode instead of being rejected. Text columns still store `''`, and `WHERE` comparisons with booleans are unchanged. Column types are cached per connection; schema changes made with raw SQL outside the library are picked up after the next library `create`, `alter`, `drop` or `truncate`
 - Condition values that matched a PHP function name (for example `'date'` or `'current'`) were run as subquery callbacks instead of being bound; they are now bound as plain values
+- `wpdb` driver: `NULL` and boolean values no longer leave an unreplaced `?` placeholder in the SQL, which broke the query or shifted the following values to the wrong placeholders
 - `andIn()` with a closure subquery
 - Identifiers containing hex-like segments, such as `thumb_10x10`, are no longer rejected
 
